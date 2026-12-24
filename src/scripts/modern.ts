@@ -22,6 +22,9 @@ const texts = {
 };
 const say = texts[document.documentElement.lang as keyof typeof texts] ?? texts.uk;
 
+/* Сторінки зібрані заздалегідь, тож рік у підвалі оновлюємо в браузері */
+for (const year of document.querySelectorAll('[data-year]')) year.textContent = String(new Date().getFullYear());
+
 /* Меню */
 const menu = document.querySelector<HTMLDialogElement>('#menu');
 document.querySelector('[data-menu-open]')?.addEventListener('click', () => menu?.showModal());
