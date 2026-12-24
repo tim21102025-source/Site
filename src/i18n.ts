@@ -71,7 +71,6 @@ export const ui = {
         blog: 'Блог',
       },
       copyright: 'Всі права захищено.',
-      credits: 'Розробка:',
     },
     contactModal: {
       title: 'Швидке повідомлення',
@@ -162,7 +161,6 @@ export const ui = {
         blog: 'Блог',
       },
       copyright: 'Все права защищены.',
-      credits: 'Разработка:',
     },
     contactModal: {
       title: 'Быстрое сообщение',
@@ -253,7 +251,6 @@ export const ui = {
         blog: 'Blog',
       },
       copyright: 'All rights reserved.',
-      credits: 'Developed by:',
     },
     contactModal: {
       title: 'Quick Message',

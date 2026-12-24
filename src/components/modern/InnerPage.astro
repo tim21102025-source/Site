@@ -1,0 +1,131 @@
+---
+/** Будь-яка внутрішня сторінка: тексти зі старої версії, вигляд нової */
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import '../../styles/pages.css';
+import PageShell from './PageShell.astro';
+import PageTop from './PageTop.astro';
+import LeadSection from './LeadSection.astro';
+import Picker from './Picker.astro';
+import PhotoBand from './PhotoBand.astro';
+import ServiceList from './ServiceList.astro';
+import Steps from './Steps.astro';
+import Icon from './Icon.astro';
+import type { GlyphName } from '../../lib/glyphs';
+import { ui } from '../../i18n';
+import { words } from '../../data/words';
+import { homeOf, type ServiceKey } from '../../data/home';
+import { email } from '../../data/contacts';
+import { langOf, localPath } from '../../lib/site';
+import { groupTitle, isGroup, modernize, priceGroups, priceOrder, render } from '../../lib/modernize';
+
+interface Props { file: string }
+const { file } = Astro.props;
+const lang = langOf(Astro.url.pathname);
+const t = ui[lang];
+const w = words[lang];
+const key = file.split('/').at(-1)!.replace('.astro', '');
+const pages = import.meta.glob<{ default: Parameters<AstroContainer['renderToString']>[0] }>('../../pages/{,ru/,en/}{404,about,aktsiya,conditions,contact,diagnostics,doglyad,faq,price,services,vidnovlennya,service-details-*}.astro');
+const container = await AstroContainer.create();
+const load = async (name: string) => {
+  const path = `../../pages/${lang === 'uk' ? '' : `${lang}/`}${name}.astro`;
+  const html = await container.renderToString((await pages[path]()).default, { request: new Request('https://uws.com.ua/'), partial: false });
+  return modernize(html, lang, name);
+};
+const page = await load(key);
+
+const art: Record<string, GlyphName> = {
+  about: 'people', aktsiya: 'discount', conditions: 'contract', contact: 'chat', diagnostics: 'search', doglyad: 'drops', faq: 'book', price: 'calc', services: 'tools', 404: 'glass',
+};
+const service = homeOf(lang).services.find((s) => key === `service-details-${s.key}`);
+const names: Record<string, string> = { ...t.navExtra, ...t.nav };
+const current = service?.title ?? names[key] ?? key;
+
+if (key === 'aktsiya') {
+  // Вступ старої сторінки описував літню акцію, що завершилася
+  Object.assign(page, { h1: w.page.offers, lead: w.page.offersText, description: w.page.offersMeta });
+  page.parts[0].nodes.shift();
+}
+const missing = key === '404';
+if (missing) Object.assign(page, { h1: w.page.notFound, lead: w.page.notFoundText, parts: [] });
+
+const prices = service ? priceGroups(await load('price'))[priceOrder.indexOf(service.key as ServiceKey)] : undefined;
+const groupKind = key === 'faq' ? 'faq-group' : key === 'price' ? 'price-group' : '';
+const groups = groupKind ? page.parts[0].nodes.filter((n) => isGroup(n, groupKind)) as ReturnType<typeof priceGroups> : [];
+if (key === 'price') groups.forEach((g, i) => (g.properties.id = priceOrder[i]));
+const others = groupKind ? page.parts[0].nodes.filter((n) => !isGroup(n, groupKind)) : [];
+const parts = groupKind ? page.parts.slice(1) : page.parts;
+---
+<PageShell title={page.title} description={page.description} structuredData={page.schemas} noindex={missing}>
+  <PageTop
+    title={page.h1}
+    text={page.lead}
+    current={missing ? '404' : current}
+    crumbs={service ? [{ label: t.nav.services, href: localPath(lang, '/services/') }] : []}
+    glyph={art[key]}
+    photo={page.photo}
+    price={service?.price}
+    actions={!missing && key !== 'contact'}
+  >
+    {missing && <p class="lost"><a class="btn btn-main" href={localPath(lang, '/')}>{w.page.toHome}</a><a class="btn btn-line" href="#get-started">{w.dock.open}</a></p>}
+    {key === 'contact' && <p class="mail"><Icon name="mail" /><a href={`mailto:${email}`}>{email}</a></p>}
+  </PageTop>
+
+  {key === 'contact' && <LeadSection />}
+
+  {groups.length > 0 && (
+    <section class="section wrap grouped" id={key}>
+      <nav class="side" aria-label={w.page.sections}>
+        <ul>{groups.map((g) => <li><a href={`#${g.properties.id}`} data-spy>{groupTitle(g)}</a></li>)}</ul>
+      </nav>
+      <div class="groups"><Fragment set:html={render([...groups, ...others])} /></div>
+    </section>
+  )}
+  {key === 'price' && (
+    <section class="section tint" id="calculator">
+      <div class="wrap">
+        <div class="section-head"><h2>{w.picker.title}</h2><p>{w.picker.text}</p></div>
+        <Picker />
+      </div>
+    </section>
+  )}
+
+  {key !== 'contact' && parts.map((part, i) => (
+    <section class:list={['section', 'inner', { tint: i % 2 === 1, text: service }]} id={part.id}>
+      <div class="wrap"><Fragment set:html={render(part.nodes)} /></div>
+    </section>
+  ))}
+
+  {service && prices && (
+    <section class="section tint" id="prices">
+      <div class="wrap price-split">
+        <div class="section-head">
+          <h2>{w.page.prices}</h2>
+          <p>{w.page.pricesNote}</p>
+          <a class="more-link" href={localPath(lang, '/price/')}>{w.page.fullPrice}<Icon name="arrow" /></a>
+        </div>
+        <div class="only-list"><Fragment set:html={render([prices])} /></div>
+      </div>
+    </section>
+    <section class="section wrap" id="process"><Steps /></section>
+    <section class="section tint" id="services">
+      <div class="wrap">
+        <div class="section-head"><h2>{w.page.services}</h2></div>
+        <ServiceList except={service.key} />
+      </div>
+    </section>
+  )}
+  {!service && !missing && key !== 'contact' && (
+    <div class="wrap closing"><PhotoBand /></div>
+  )}
+  {key !== 'contact' && <LeadSection />}
+</PageShell>
+
+<style>
+  .lost { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .more-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; font-weight: 500; }
+  .closing { padding-bottom: clamp(64px, 7.5vw, 104px); }
+  .closing :global(.ask-photo) { margin-top: 0; }
+  .tint + .closing { padding-top: clamp(64px, 7.5vw, 104px); }
+  .mail { display: flex; align-items: center; gap: 10px; margin-top: 20px; font-weight: 500; }
+  .mail a { padding: 10px 0; }
+</style>

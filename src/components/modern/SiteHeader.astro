@@ -1,0 +1,149 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../../assets/home/logo.png';
+import Icon from './Icon.astro';
+import { ui, type Lang } from '../../i18n';
+import Messengers from './Messengers.astro';
+import { phones } from '../../data/contacts';
+
+interface Props { lang: Lang; path: string }
+const { lang, path } = Astro.props;
+const t = ui[lang];
+const prefix = lang === 'uk' ? '' : `/${lang}`;
+const link = (p: string) => `${prefix}/${p}/`;
+
+const services = Object.entries(t.navServices).map(([k, label]) => ({ label, href: link(`service-details-${k}`) }));
+const extra = Object.entries(t.navExtra).map(([k, label]) => ({ label, href: link(k) }));
+const langs = [
+  { code: 'uk', label: 'UA', href: path },
+  { code: 'ru', label: 'RU', href: `/ru${path}` },
+  { code: 'en', label: 'EN', href: `/en${path}` },
+];
+const labels = {
+  uk: { open: 'Відкрити меню', close: 'Закрити меню', theme: 'Змінити тему: світла або темна', nav: 'Головне меню', lang: 'Мова', all: 'Усі послуги', cta: 'Викликати майстра', hours: 'Щодня, без вихідних' },
+  ru: { open: 'Открыть меню', close: 'Закрыть меню', theme: 'Сменить тему: светлая или тёмная', nav: 'Главное меню', lang: 'Язык', all: 'Все услуги', cta: 'Вызвать мастера', hours: 'Ежедневно, без выходных' },
+  en: { open: 'Open menu', close: 'Close menu', theme: 'Switch between light and dark theme', nav: 'Main menu', lang: 'Language', all: 'All services', cta: 'Request a visit', hours: 'Open every day' },
+}[lang];
+---
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href={`${prefix}/`} aria-label="UWS">
+      <Image src={logo} alt="" width={40} height={40} densities={[1, 2]} loading="eager" />
+      <span>UWS</span>
+    </a>
+
+    <nav class="desk" aria-label={labels.nav}>
+      <details data-drop name="nav">
+        <summary>{t.nav.services}<Icon name="down" /></summary>
+        <ul class="panel">
+          {services.map((s) => <li><a href={s.href}>{s.label}</a></li>)}
+          <li><a href={link('services')}><b>{labels.all}</b></a></li>
+        </ul>
+      </details>
+      <a href={link('price')}>{t.nav.price}</a>
+      <a href={link('vidnovlennya')}>{t.nav.vidnovlennya}</a>
+      <a href={link('about')}>{t.nav.about}</a>
+      <details data-drop name="nav">
+        <summary>{t.nav.extra}<Icon name="down" /></summary>
+        <ul class="panel">{extra.map((s) => <li><a href={s.href}>{s.label}</a></li>)}<li><a href={link('contact')}>{t.nav.contact}</a></li></ul>
+      </details>
+    </nav>
+
+    <div class="tools">
+      <nav class="langs" aria-label={labels.lang}>
+        {langs.map((l) => <a href={l.href} lang={l.code} hreflang={l.code} aria-current={l.code === lang ? 'true' : undefined}>{l.label}</a>)}
+      </nav>
+      <button class="burger theme" type="button" data-theme-toggle aria-label={labels.theme}><Icon name="moon" /><Icon name="sun" /></button>
+      <a class="call" href={phones[0].href}><Icon name="phone" /><span><b class="num">{phones[0].label}</b><small data-status-short>{labels.hours}</small></span></a>
+      <a class="btn btn-main ask" href="#get-started">{labels.cta}</a>
+      <button class="burger" type="button" data-menu-open aria-label={labels.open} aria-haspopup="dialog"><Icon name="menu" /></button>
+    </div>
+  </div>
+</header>
+
+<dialog id="menu" aria-label={labels.nav}>
+  <div class="sheet">
+    <div class="sheet-head">
+      <nav class="langs" aria-label={labels.lang}>
+        {langs.map((l) => <a href={l.href} lang={l.code} hreflang={l.code} aria-current={l.code === lang ? 'true' : undefined}>{l.label}</a>)}
+      </nav>
+      <div class="sheet-tools"><button class="burger theme" type="button" data-theme-toggle aria-label={labels.theme}><Icon name="moon" /><Icon name="sun" /></button><button class="burger" type="button" data-menu-close aria-label={labels.close}><Icon name="close" /></button></div>
+    </div>
+    <ul class="main-links">
+      <li><a href={link('price')}>{t.nav.price}</a></li>
+      <li><a href={link('vidnovlennya')}>{t.nav.vidnovlennya}</a></li>
+      <li><a href={link('about')}>{t.nav.about}</a></li>
+      <li><a href={link('contact')}>{t.nav.contact}</a></li>
+    </ul>
+    <p>{t.nav.services}</p>
+    <ul>{services.map((s) => <li><a href={s.href}>{s.label}</a></li>)}</ul>
+    <p>{t.nav.extra}</p>
+    <ul>{extra.map((s) => <li><a href={s.href}>{s.label}</a></li>)}</ul>
+    <a class="btn btn-main sheet-cta" href="#get-started"><Icon name="call" />{labels.cta}</a>
+    <Messengers />
+  </div>
+</dialog>
+
+<style>
+  .top { position: sticky; top: 0; z-index: 20; background: var(--head); color: var(--ink); --head: light-dark(#e3eef9, #0f2134); }
+  @supports (animation-timeline: scroll()) {
+    .top { animation: lift linear both; animation-timeline: scroll(); animation-range: 0 80px; }
+    @keyframes lift { to { background: var(--bg); box-shadow: 0 1px 0 var(--line); } }
+  }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; }
+  .logo { min-height: 44px; display: flex; align-items: center; gap: 10px; border-radius: var(--r-s); color: inherit; text-decoration: none; font: 700 1.75rem/1 var(--display); }
+  .desk { display: none; align-items: center; }
+  .desk > a, .desk summary { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 12px; border-radius: var(--r-s); color: inherit; text-decoration: none; white-space: nowrap; font-weight: 500; font-size: 0.9375rem; transition: background-color var(--fast); }
+  .desk summary .icon { width: 16px; height: 16px; transition: rotate var(--base) var(--out); }
+  .desk [open] > summary .icon { rotate: 180deg; }
+  .desk [open] > summary { background: var(--ghost); }
+  .top, .sheet { --ghost: light-dark(rgb(20 60 105 / 0.08), rgb(255 255 255 / 0.09)); }
+  details { position: relative; }
+  .panel { position: absolute; top: calc(100% + 8px); left: 0; min-width: 264px; padding: 6px; background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--shadow-m); }
+  .panel.right { left: auto; right: 0; min-width: 248px; }
+  .panel a { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; padding: 8px 10px; border-radius: 6px; color: inherit; text-decoration: none; font-size: 0.9375rem; }
+  .panel b { font-weight: 600; } .panel small { color: var(--muted); font-size: 0.875rem; }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .call { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 8px; border-radius: var(--r-s); color: inherit; text-decoration: none; }
+  .call b { display: block; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+  .call small { display: block; color: var(--muted); font-size: 0.8125rem; line-height: 1.3; white-space: nowrap; }
+  .call > .icon { color: var(--link); }
+  .ask { min-height: 46px; padding: 8px 18px; white-space: nowrap; }
+  .langs { display: flex; }
+  .langs a { display: grid; place-items: center; min-width: 40px; min-height: 44px; border-radius: var(--r-s); color: var(--muted); font-size: 0.875rem; font-weight: 500; text-decoration: none; }
+  .langs a[aria-current] { color: var(--ink); font-weight: 700; }
+  .tools .langs { display: none; }
+  .burger { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-s); background: none; color: inherit; transition: background-color var(--fast); }
+  .burger .icon { width: 22px; height: 22px; }
+  @media (hover: hover) {
+    .call:hover, .desk > a:hover, .desk summary:hover, .burger:hover, .langs a:hover { background: var(--ghost); color: var(--ink); }
+    .panel a:hover { background: var(--hover); }
+  }
+  .theme .icon:last-child { display: none; }
+  :global(:root[data-theme='dark']) .theme .icon:first-child { display: none; }
+  :global(:root[data-theme='dark']) .theme .icon:last-child { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .theme .icon:first-child { display: none; }
+    :global(:root:not([data-theme='light'])) .theme .icon:last-child { display: block; }
+  }
+  #menu { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: hidden; }
+  #menu::backdrop { background: rgb(12 24 37 / 0.55); }
+  .sheet { width: min(400px, 100%); height: 100%; margin-left: auto; padding: 14px 20px 32px; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sheet-head .langs { margin-left: -10px; }
+  .sheet-tools { display: flex; gap: 4px; }
+  .sheet-cta { width: 100%; margin: 24px 0 10px; }
+  .sheet p { margin: 24px 0 4px; color: var(--muted); font-size: 0.9375rem; }
+  .sheet li a { display: flex; align-items: center; min-height: 48px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+  .sheet .main-links a { min-height: 56px; font-size: 1.25rem; font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) {
+    [open] > .panel { animation: drop var(--base) var(--out); }
+    @keyframes drop { from { opacity: 0; translate: 0 -6px; } }
+    #menu[open] .sheet { animation: slide var(--slow) var(--out); }
+    @keyframes slide { from { translate: 100% 0; } }
+  }
+  @media (max-width: 760px) { .call, .ask { display: none; } .bar { min-height: 64px; } }
+  @media (min-width: 1100px) and (max-width: 1239px) { .tools .langs { display: flex; } }
+  @media (min-width: 1240px) { .desk { margin-inline: -8px; } .desk > a, .desk summary { padding-inline: 9px; } .langs a { min-width: 32px; } .desk, .tools .langs { display: flex; } .tools [data-menu-open] { display: none; } }
+</style>

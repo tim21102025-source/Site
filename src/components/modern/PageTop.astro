@@ -1,0 +1,86 @@
+---
+/** Верх внутрішньої сторінки: шлях, заголовок, дія та фото або велика піктограма у «вікні» */
+import Glyph from './Glyph.astro';
+import Icon from './Icon.astro';
+import type { GlyphName } from '../../lib/glyphs';
+import { words } from '../../data/words';
+import { phones } from '../../data/contacts';
+import { langOf, localPath } from '../../lib/site';
+import { sizeOf } from '../../lib/modernize';
+
+interface Props {
+  title: string;
+  text?: string;
+  crumbs?: { label: string; href: string }[];
+  current: string;
+  glyph?: GlyphName;
+  photo?: { src: string; alt: string };
+  price?: string;
+  actions?: boolean;
+}
+const { title, text, crumbs = [], current, glyph, photo, price, actions = true } = Astro.props;
+const lang = langOf(Astro.url.pathname);
+const w = words[lang];
+const size = photo && (await sizeOf(photo.src));
+---
+<section class:list={['page-top', { bare: !glyph && !photo }]} id="top">
+  <div class="wrap in">
+    <div class="copy">
+      <nav aria-label={w.crumbs}>
+        <ol>
+          {[{ label: w.home, href: localPath(lang, '/') }, ...crumbs].map((c) => <li><a href={c.href}>{c.label}</a><Icon name="arrow" /></li>)}
+          <li aria-current="page">{current}</li>
+        </ol>
+      </nav>
+      <h1>{title}</h1>
+      {text && <p class="text">{text}</p>}
+      <slot />
+      {actions && (
+        <div class="acts">
+          <a class="btn btn-main" href="#get-started"><Icon name="call" />{w.cta}</a>
+          <a class="btn btn-line num" href={phones[0].href}><Icon name="phone" />{phones[0].label}</a>
+          {price && <span class="price num">{price}</span>}
+        </div>
+      )}
+      {actions && <ul class="facts"><li><Icon name="check" />{w.payAfter}</li><li><Icon name="check" />{w.warranty}</li></ul>}
+    </div>
+    {photo ? (
+      <img class="photo" src={photo.src} alt={photo.alt} width={size!.width} height={size!.height} fetchpriority="high" />
+    ) : glyph && (
+      <div class="art" aria-hidden="true"><i></i><Glyph name={glyph} size={132} /></div>
+    )}
+  </div>
+</section>
+
+<style>
+  .page-top { padding-block: clamp(16px, 2vw, 28px) clamp(40px, 5vw, 64px); background: linear-gradient(light-dark(#e3eef9, #0f2134), var(--bg)); }
+  .in { display: grid; gap: 32px clamp(32px, 5vw, 72px); align-items: center; }
+  ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-bottom: 14px; color: var(--muted); font-size: 0.9375rem; }
+  li { display: flex; align-items: center; gap: 6px; }
+  li a { padding: 10px 0; color: inherit; text-decoration: none; }
+  li .icon { width: 14px; height: 14px; }
+  @media (hover: hover) { li a:hover { color: var(--ink); text-decoration: underline; } }
+  h1 { max-width: 22ch; font-size: clamp(2.25rem, 4.2vw, 3.375rem); overflow-wrap: break-word; }
+  .bare h1 { max-width: 26ch; }
+  .text { max-width: 58ch; margin-top: 16px; color: var(--muted); font-size: clamp(1.0625rem, 1.4vw, 1.1875rem); }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 28px; }
+  .acts .btn { min-height: 54px; padding-inline: 24px; }
+  .price { order: -1; width: 100%; margin-bottom: 6px; font: 700 1.75rem/1.1 var(--display); }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 18px; color: var(--muted); font-size: 0.9375rem; }
+  .facts .icon { width: 18px; height: 18px; color: var(--ok); stroke-width: 2.4; }
+  .photo { width: 100%; max-height: 460px; border-radius: var(--r-xl); object-fit: cover; }
+  /* Віконна рама з двома стулками, у ній піктограма розділу */
+  .art { position: relative; display: none; place-items: center; aspect-ratio: 1; padding: 0; border: 12px solid var(--raised); border-radius: var(--r-xl); background: linear-gradient(160deg, light-dark(#cfe2f5, #1b3853), light-dark(#eef5fc, #11263b)); box-shadow: 0 0 0 1px light-dark(rgb(20 60 105 / 0.1), #2b4158), var(--shadow-m); }
+  .art i { position: absolute; inset: 0 auto 0 50%; width: 12px; translate: -50% 0; background: var(--raised); }
+  .art::after { content: ''; position: absolute; top: calc(50% - 26px); left: calc(50% - 3px); width: 6px; height: 52px; border-radius: 3px; background: var(--field); opacity: 0; }
+  .art :global(.glyph) { position: relative; padding: 0; }
+  .art::before { content: ''; position: absolute; width: 196px; height: 196px; border-radius: 50%; background: var(--raised); z-index: 0; }
+  .art :global(.glyph) { z-index: 1; }
+  @media (min-width: 900px) {
+    .in { grid-template-columns: minmax(0, 1fr) 320px; }
+    .in:has(.photo) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    .bare .in { grid-template-columns: 1fr; }
+    .art { display: grid; }
+  }
+  @media (max-width: 760px) { .acts .btn-line { display: none; } .acts .btn-main { flex: 1 1 auto; } }
+</style>

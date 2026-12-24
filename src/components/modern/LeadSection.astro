@@ -1,0 +1,37 @@
+---
+import Icon from './Icon.astro';
+import LeadForm from './LeadForm.astro';
+import { words } from '../../data/words';
+import { phones } from '../../data/contacts';
+import { langOf } from '../../lib/site';
+const w = words[langOf(Astro.url.pathname)];
+
+---
+<section class="lead" id="get-started">
+  <div class="wrap lead-grid">
+    <div>
+      <h2>{w.lead.title}</h2>
+      <p>{w.lead.text}</p>
+      <ul class="tels">{phones.map((p) => <li><a class="num" href={p.href}><Icon name="phone" /><b>{p.label}</b><span>{p.operator}</span></a></li>)}</ul>
+      <p class="hours status" data-status>{w.hours}</p>
+      <ul class="sure"><li><Icon name="wallet" />{w.payAfter}</li><li><Icon name="contract" />{w.priceFixed}</li><li><Icon name="shield" />{w.warranty}</li></ul>
+    </div>
+    <LeadForm id="lead" />
+  </div>
+</section>
+
+<style>
+  .lead { padding-block: clamp(56px, 7vw, 96px); background: var(--deep); color: #fff; }
+  .lead-grid { display: grid; gap: 36px; }
+  .lead-grid > div:first-child > p { max-width: 38ch; margin: 14px 0 28px; color: #c5d6e8; font-size: 1.125rem; }
+  .lead-grid > div:first-child > .hours { margin: 16px 0 0; font-size: 0.9375rem; }
+  .lead .tels a { display: grid; grid-template-columns: 20px max-content 1fr; gap: 14px; align-items: center; min-height: 56px; border-bottom: 1px solid rgb(255 255 255 / 0.16); color: #fff; text-decoration: none; }
+  .lead .tels b { min-width: 9.75rem; font-size: 1.25rem; white-space: nowrap; }
+  .lead .tels span { color: #c5d6e8; font-size: 0.9375rem; }
+  .lead li .icon { color: var(--y-400); }
+  .sure { display: grid; gap: 10px; margin-top: 28px; }
+  .sure li { display: flex; align-items: center; gap: 12px; }
+  .lead :focus-visible { outline-color: var(--y-400); }
+  @media (hover: hover) { .lead .tels a:hover b { color: var(--y-300); } }
+  @media (min-width: 900px) { .lead-grid { grid-template-columns: 1fr minmax(400px, 460px); gap: 96px; align-items: center; } .lead ul { max-width: 400px; } }
+</style>

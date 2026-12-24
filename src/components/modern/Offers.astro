@@ -1,0 +1,24 @@
+---
+import Glyph from './Glyph.astro';
+import Icon from './Icon.astro';
+import { homeOf } from '../../data/home';
+import { langOf } from '../../lib/site';
+const { offers: [state, nets, discount], prefix } = homeOf(langOf(Astro.url.pathname));
+
+---
+<div class="offers">
+  <a href={`${prefix}/vidnovlennya/`}><img src="/assets/img/diia-icon.webp" alt="Дія" width="96" height="43" loading="lazy" /><b>{state[0]}</b><small>{state[1]}</small><Icon name="arrow" /></a>
+  <a href={`${prefix}/aktsiya/`}><Glyph name="net" size={44} /><b>{nets[0]}</b><small>{nets[1]}</small><Icon name="arrow" /></a>
+  <a href={`${prefix}/aktsiya/`}><Glyph name="discount" size={44} /><b>{discount[0]}</b><small>{discount[1]}</small><Icon name="arrow" /></a>
+</div>
+
+<style>
+  .offers { display: grid; gap: 12px; margin-top: 32px; }
+  .offers a { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 20px 52px 20px 20px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--raised); color: inherit; text-decoration: none; transition: border-color var(--fast), box-shadow var(--fast); }
+  .offers img { box-sizing: content-box; width: 86px; height: auto; margin-bottom: 8px; padding: 3px; border-radius: 10px; background: #fff; }
+  .offers a > :global(.glyph) { margin-bottom: 8px; }
+  .offers b { font-size: 1.125rem; }
+  .offers a > .icon { position: absolute; top: 22px; right: 20px; color: var(--muted); transition: translate var(--base) var(--out); }
+  @media (hover: hover) { .offers a:hover { border-color: var(--field); box-shadow: var(--shadow-m); } .offers a:hover > .icon { translate: 4px 0; } }
+  @media (min-width: 900px) { .offers { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+</style>

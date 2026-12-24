@@ -1,0 +1,6 @@
+---
+import { glyphSvg, type GlyphName } from '../../lib/glyphs';
+interface Props { name: GlyphName; size?: number }
+const { name, size = 36 } = Astro.props;
+---
+<Fragment set:html={glyphSvg(name, size)} />

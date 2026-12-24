@@ -1,0 +1,83 @@
+---
+import Icon, { type IconName } from './Icon.astro';
+import Dock from './Dock.astro';
+import { ui, type Lang } from '../../i18n';
+import { phones, messengers, email } from '../../data/contacts';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang].footer;
+const prefix = lang === 'uk' ? '' : `/${lang}`;
+const navHref = (k: string) => (k === 'home' ? `${prefix}/` : `${prefix}/${k}/`);
+const columns = [
+  { title: t.servicesTitle, links: Object.entries(t.services).map(([k, label]) => ({ label, href: `${prefix}/service-details-${k}/` })) },
+  { title: t.usefulTitle, links: Object.entries(t.useful).map(([k, label]) => ({ label, href: navHref(k) })) },
+  { title: t.navTitle, links: Object.entries(t.nav).map(([k, label]) => ({ label, href: navHref(k) })) },
+];
+const words = {
+  uk: { hours: 'Пн–Пт 09:00–19:00, Сб–Нд 10:00–17:00', call: 'Подзвонити', chat: 'Написати', lead: 'Заявка', quick: "Швидкий зв'язок" },
+  ru: { hours: 'Пн–Пт 09:00–19:00, Сб–Вс 10:00–17:00', call: 'Позвонить', chat: 'Написать', lead: 'Заявка', quick: 'Быстрая связь' },
+  en: { hours: 'Mon–Fri 09:00–19:00, Sat–Sun 10:00–17:00', call: 'Call', chat: 'Message', lead: 'Request', quick: 'Quick contact' },
+}[lang];
+---
+
+<footer class="foot">
+  <div class="wrap grid">
+    <div>
+      <strong class="brand">UWS</strong>
+      <p class="about">{t.description}</p>
+      <ul class="phones">{phones.map((p) => <li><Icon name="phone" /><a href={p.href}>{p.label}</a> <small>{p.operator}</small></li>)}</ul>
+      <p><a href={`mailto:${email}`}>{email}</a></p>
+      <p class="hours">{words.hours}</p>
+    </div>
+    {columns.map((c) => (
+      <nav aria-label={c.title}>
+        <h2>{c.title}</h2>
+        <ul>{c.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      </nav>
+    ))}
+  </div>
+  <p class="wrap copy">© {new Date().getFullYear()} UWS (Ukrainian Window Systems). {t.copyright}</p>
+</footer>
+
+<nav class="quick" aria-label={words.quick}>
+  <a href={phones[0].href}><Icon name="phone" />{words.call}</a>
+  <details data-drop>
+    <summary><Icon name="chat" />{words.chat}</summary>
+    <ul>{messengers.map((m) => <li><a href={m.href}><Icon name={m.label.toLowerCase() as IconName} class={m.label.toLowerCase()} />{m.label}</a></li>)}</ul>
+  </details>
+  <a class="lead" href="#get-started"><Icon name="call" /><span data-quick-lead>{words.lead}</span></a>
+</nav>
+<Dock />
+
+<style>
+  .foot { padding: clamp(48px, 5vw, 72px) 0 32px; background: var(--subtle); font-size: 0.9375rem; }
+  .grid { display: grid; gap: 40px 32px; }
+  .brand { font: 700 1.75rem/1 var(--display); }
+  .about { max-width: 38ch; margin: 12px 0 20px; color: var(--muted); }
+  .phones li { display: flex; align-items: center; gap: 12px; }
+  .phones .icon { width: 18px; height: 18px; color: var(--link); }
+  .phones a { min-width: 124px; padding: 6px 0; color: var(--ink); font-weight: 600; font-size: 1.0625rem; font-variant-numeric: tabular-nums; text-decoration: none; }
+  .phones + p { margin-top: 8px; }
+  .phones + p a { display: inline-block; padding: 6px 0; }
+  small { display: inline; }
+  small, .hours, .copy { color: var(--muted); font-size: 0.875rem; }
+  h2 { margin-bottom: 8px; font: 600 1rem/1.4 'Onest', system-ui, sans-serif; letter-spacing: 0; }
+  nav li a { display: inline-block; padding: 6px 0; color: var(--muted); text-decoration: none; }
+  @media (hover: hover) { nav li a:hover { color: var(--ink); text-decoration: underline; } }
+  .copy { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, 1fr); } .grid > div { grid-column: 1 / -1; } }
+  @media (min-width: 1000px) { .grid { grid-template-columns: 1.6fr repeat(3, 1fr); } .grid > div { grid-column: auto; } }
+
+  .quick { display: none; }
+  @media (max-width: 760px) {
+    .foot { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+    .quick { position: fixed; inset: auto 0 0; z-index: 15; display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--raised); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px -12px rgb(12 24 37 / 0.2); }
+    .quick > a, .quick summary { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: var(--r-m); color: var(--ink); font-size: 0.8125rem; font-weight: 500; line-height: 1.3; text-decoration: none; }
+    .quick > :is(a, details):active { background: var(--hover); }
+    .quick > .lead { background: var(--accent); color: var(--on-accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .quick details { position: relative; border-radius: var(--r-m); }
+    .quick ul { position: absolute; bottom: calc(100% + 16px); left: 50%; translate: -50% 0; min-width: 184px; padding: 6px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--shadow-m); }
+    .quick li a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; color: var(--ink); font-size: 1rem; font-weight: 500; }
+  }
+</style>

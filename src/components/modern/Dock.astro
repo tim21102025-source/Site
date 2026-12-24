@@ -1,0 +1,53 @@
+---
+import Icon from './Icon.astro';
+import Messengers from './Messengers.astro';
+import { phones } from '../../data/contacts';
+import { words } from '../../data/words';
+import { langOf } from '../../lib/site';
+const w = words[langOf(Astro.url.pathname)];
+---
+{/* Закріплені кнопки на комп'ютері. На телефоні їх замінює нижня панель */}
+<div class="dock" data-dock>
+  <button class="top-btn" type="button" data-to-top aria-label={w.dock.top}><Icon name="up" /></button>
+  <details data-drop>
+    <summary><Icon name="chat" /><Icon name="close" /><span>{w.dock.open}</span></summary>
+    <div class="panel">
+      <p class="status" data-status>{w.hours}</p>
+      <a class="btn btn-main" href="#get-started"><Icon name="call" />{w.dock.back}</a>
+      <ul>{phones.map((p) => <li><a class="num" href={p.href}><Icon name="phone" /><b>{p.label}</b><small>{p.operator}</small></a></li>)}</ul>
+      <p class="hint">{w.dock.photo}</p>
+      <Messengers />
+    </div>
+  </details>
+</div>
+
+<style>
+  .dock { position: fixed; right: 24px; bottom: 24px; z-index: 18; display: flex; align-items: center; gap: 10px; transition: opacity var(--base), translate var(--base) var(--out), visibility var(--base); }
+  .dock:global(.away) { opacity: 0; translate: 0 16px; visibility: hidden; }
+  .top-btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--raised); color: var(--ink); box-shadow: var(--shadow-m); opacity: 0; visibility: hidden; transition: opacity var(--base), visibility var(--base), background-color var(--fast); }
+  .dock:global(.far) .top-btn { opacity: 1; visibility: visible; }
+  details { position: relative; }
+  summary { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 22px 0 18px; border-radius: 28px; background: var(--b-600); color: #fff; font-weight: 600; box-shadow: 0 8px 24px -6px rgb(15 44 76 / 0.5); transition: background-color var(--fast), scale var(--fast); }
+  summary span { overflow: hidden; max-width: 160px; white-space: nowrap; transition: max-width var(--slow) var(--out), opacity var(--base); }
+  /* На першому екрані кнопка згорнута, щоб не закривати калькулятор */
+  .dock:not(.past) details:not([open], :hover, :focus-within) summary { gap: 0; padding: 0 16px; }
+  .dock:not(.past) details:not([open], :hover, :focus-within) summary span { max-width: 0; opacity: 0; }
+  summary:active { scale: 0.98; }
+  summary .icon { width: 24px; height: 24px; }
+  summary .icon:nth-child(2), [open] > summary .icon:first-child { display: none; }
+  [open] > summary .icon:nth-child(2) { display: block; }
+  .panel { position: absolute; right: 0; bottom: calc(100% + 12px); width: 376px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--raised); box-shadow: var(--shadow-m); }
+  .btn-main { width: 100%; margin-block: 14px 10px; }
+  li a { display: grid; grid-template-columns: 20px auto 1fr; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px; border-radius: var(--r-s); color: inherit; text-decoration: none; }
+  li .icon { color: var(--link); } li b { font-weight: 600; } small { display: inline; color: var(--muted); font-size: 0.875rem; text-align: right; }
+  .hint { margin: 12px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
+  @media (hover: hover) { summary:hover { background: var(--b-500); } li a:hover, .top-btn:hover { background: var(--hover); } }
+  @media (prefers-reduced-motion: no-preference) {
+    [open] > .panel { animation: up var(--base) var(--out); }
+    @keyframes up { from { opacity: 0; translate: 0 8px; } }
+    /* Одне м'яке привернення уваги, без нескінченної пульсації */
+    summary::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 rgb(35 116 196 / 0.5); animation: ring 1.4s ease-out 4s 2; pointer-events: none; }
+    @keyframes ring { to { box-shadow: 0 0 0 18px rgb(35 116 196 / 0); } }
+  }
+  @media (max-width: 760px) { .dock { display: none; } }
+</style>

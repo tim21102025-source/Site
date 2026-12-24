@@ -336,6 +336,15 @@ document.addEventListener('submit', async function (e) {
     // Текст користувача
     if (userMsg) parts.push(userMsg);
 
+    // Звідки прийшла заявка: версія дизайну, сторінка та форма
+    let homeVersion = window.abTest && window.abTest.variant;
+    try { homeVersion = homeVersion || localStorage.getItem('ab_design_2026'); } catch { /* сховище недоступне */ }
+    const formPlace = form.id === 'footerTelegramForm' ? 'вікно закріпленої кнопки' : 'форма на сторінці';
+    parts.push([
+      window.abTest ? 'Дизайн сайту: СТАРИЙ' : homeVersion && `Дизайн сайту, який бачив клієнт: ${homeVersion === 'new' ? 'НОВИЙ' : 'СТАРИЙ'}`,
+      `Звідки: ${location.pathname}, ${formPlace}`,
+    ].filter(Boolean).join('\n'));
+
     let message = parts.join('\n\n') || 'Заявка з сайту';
 
     let response;
@@ -381,6 +390,8 @@ document.addEventListener('submit', async function (e) {
         }
 
         gtag('event', eventName, params);
+        // Єдина конверсія для всіх форм сайту
+        gtag('event', 'generate_lead', { ...params, ...(window.abTest && { design_variant: window.abTest.variant }) });
       }
 
       form.reset();
@@ -423,6 +434,7 @@ document.addEventListener('submit', async function (e) {
 
   } catch (err) {
     console.error("Помилка відправки:", err);
+    if (typeof gtag === 'function') gtag('event', 'lead_send_error', { form: form.id || 'main_page' });
     if (errorMsg) {
       errorMsg.style.display = 'block';
       errorMsg.innerText = "Помилка відправки. Спробуйте ще раз.";

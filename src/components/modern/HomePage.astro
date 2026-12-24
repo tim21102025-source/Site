@@ -1,0 +1,165 @@
+---
+import { Image } from 'astro:assets';
+import PageShell from './PageShell.astro';
+import Picker from './Picker.astro';
+import Compare from './Compare.astro';
+import ServiceList from './ServiceList.astro';
+import Offers from './Offers.astro';
+import Steps from './Steps.astro';
+import PhotoBand from './PhotoBand.astro';
+import LeadSection from './LeadSection.astro';
+import Glyph from './Glyph.astro';
+import Icon from './Icon.astro';
+import balconyBefore from '../../assets/home/balcony-before.jpg';
+import balconyAfter from '../../assets/home/balcony-after.jpg';
+import officeBefore from '../../assets/home/office-before.jpg';
+import officeAfter from '../../assets/home/office-after.jpg';
+import flatBefore from '../../assets/home/flat-before.jpg';
+import flatAfter from '../../assets/home/flat-after.jpg';
+import { homeOf } from '../../data/home';
+import { words } from '../../data/words';
+import { openingHours, phones } from '../../data/contacts';
+import { ui } from '../../i18n';
+import { langOf } from '../../lib/site';
+import { getServiceStructuredData } from '../../lib/structuredData';
+
+const lang = langOf(Astro.url.pathname);
+const t = homeOf(lang);
+const w = words[lang];
+const structuredData = getServiceStructuredData({
+  name: ui[lang].ogSiteName,
+  description: t.description,
+  url: `https://uws.com.ua${t.prefix}/`,
+  extra: { openingHoursSpecification: openingHours },
+});
+const [open, close] = lang === 'en' ? ['“', '”'] : ['«', '»'];
+const [mainReview, ...reviews] = t.reviews;
+---
+
+<PageShell title={t.title} description={t.description} structuredData={[structuredData]}>
+    <section class="hero">
+      <div class="wrap">
+        <div class="intro">
+          <h1>{t.h1}</h1>
+          <p>{t.intro}</p>
+        </div>
+        <Picker />
+        <dl class="promises">
+          {t.promises.map((p) => <div><Glyph name={p.icon} size={44} /><dt><b>{p.big}</b><span>{p.small}</span></dt><dd>{p.text}</dd></div>)}
+        </dl>
+      </div>
+    </section>
+
+    <section class="section wrap" id="projects">
+      <div class="section-head">
+        <h2>{t.worksTitle}</h2>
+        <p>{t.worksText}</p>
+      </div>
+      <div class="works">
+        <Compare before={balconyBefore} after={balconyAfter} title={t.works[0][0]} text={t.works[0][1]} />
+        <Compare before={officeBefore} after={officeAfter} title={t.works[1][0]} text={t.works[1][1]} />
+        <figure class="pair">
+          <div>
+            <button type="button" data-zoom={flatBefore.src} data-w={flatBefore.width} data-h={flatBefore.height}><Image src={flatBefore} widths={[320, 480, 720]} sizes="(min-width: 760px) 290px, 46vw" quality={68} alt={t.flatAlt[0]} /><i>{w.compare.before}</i><Icon name="zoom" /></button>
+            <button type="button" data-zoom={flatAfter.src} data-w={flatAfter.width} data-h={flatAfter.height}><Image src={flatAfter} widths={[320, 480, 720]} sizes="(min-width: 760px) 290px, 46vw" quality={68} alt={t.flatAlt[1]} /><i>{w.compare.after}</i><Icon name="zoom" /></button>
+          </div>
+          <figcaption><h3>{t.works[2][0]}</h3><p>{t.works[2][1]}</p></figcaption>
+        </figure>
+      </div>
+      <PhotoBand />
+    </section>
+
+    <section class="section tint" id="services">
+      <div class="wrap">
+        <div class="section-head head-row">
+          <h2>{t.servicesTitle}</h2>
+          <a href={`${t.prefix}/price/`}>{w.page.fullPrice}<Icon name="arrow" /></a>
+        </div>
+        <ServiceList />
+        <Offers />
+      </div>
+    </section>
+
+    <section class="section wrap" id="process">
+      <Steps />
+    </section>
+
+    <section class="section tint" id="features">
+      <div class="wrap qa-cols">
+      <div class="section-head">
+        <h2>{t.problemsTitle}</h2>
+        <p>{t.problemsAsk[0]}<a href={phones[0].href}>{t.problemsAsk[1]}</a>{t.problemsAsk[2]}</p>
+      </div>
+      <div>
+        {t.problems.map((p, i) => (
+          <details class="qa" open={i === 0} name="problem">
+            <summary><Glyph name={p.icon} size={40} /><span>{p.name}</span><em class="num">{p.price}</em><i class="latch" aria-hidden="true"></i></summary>
+            <div class="answer">
+              <p>{p.text}</p>
+              <div class="go"><a class="btn btn-main" href="#get-started">{w.cta}</a><a class="btn btn-line num" href={phones[0].href}><Icon name="phone" />{phones[0].label}</a></div>
+            </div>
+          </details>
+        ))}
+      </div>
+      </div>
+    </section>
+
+    <section class="section" id="testimonials">
+      <div class="wrap">
+        <div class="section-head"><h2>{t.reviewsTitle}</h2></div>
+        <div class="reviews">
+          <figure class="main-review">
+            <blockquote>{open}{mainReview[2]}{close}</blockquote>
+            <figcaption class="who"><i>{mainReview[0][0]}</i><span><b>{mainReview[0]}</b><small>{mainReview[1]}</small></span></figcaption>
+          </figure>
+          <ul>
+            {reviews.map(([name, who, text]) => <li><blockquote>{open}{text}{close}</blockquote><p class="who"><i>{name[0]}</i><span><b>{name}</b><small>{who}</small></span></p></li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+    <LeadSection />
+  <dialog class="zoom" id="zoom" aria-label={t.worksTitle}><img alt="" /><button type="button" aria-label={w.close}><Icon name="close" /></button></dialog>
+</PageShell>
+
+<style>
+  .hero { padding-block: clamp(20px, 2.6vw, 36px) clamp(40px, 4vw, 56px); background: linear-gradient(light-dark(#e3eef9, #0f2134), var(--bg) 78%); }
+  .intro p { margin-top: 12px; color: var(--muted); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.45; }
+  .promises { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; margin-top: clamp(32px, 4vw, 48px); }
+  .promises .glyph { margin-bottom: 10px; }
+  .promises dt b { display: block; font: 700 clamp(1.75rem, 2.8vw, 2.25rem)/1.1 var(--display); }
+  .promises dt span { display: block; margin-top: 4px; font-weight: 500; line-height: 1.4; }
+  .promises dd { text-wrap: balance; margin-top: 4px; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
+  @media (min-width: 900px) {
+    .promises { grid-template-columns: repeat(4, 1fr); gap: 0; }
+    .promises > div { padding-inline: 24px; border-left: 1px solid var(--line); }
+    .promises > div:first-child { padding-left: 0; border: 0; }
+  }
+
+  @media (max-width: 350px) { .promises { column-gap: 14px; } .promises dd { font-size: 0.875rem; } }
+
+  .works { display: grid; gap: 40px 24px; }
+  /* Кожне фото у власних пропорціях, без обрізання */
+  @media (min-width: 900px) { .works { grid-template-columns: 1.33fr 1fr; align-items: start; } .works > :global(:first-child) { grid-column: 1 / -1; } }
+  .pair div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pair button { position: relative; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-l); }
+  .pair img { width: 100%; border-radius: var(--r-l); }
+  .pair i { position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: var(--r-s); background: rgb(12 24 37 / 0.78); color: #fff; font-size: 0.875rem; font-style: normal; font-weight: 500; }
+  .pair button > .icon { position: absolute; right: 12px; bottom: 12px; width: 36px; height: 36px; padding: 9px; border-radius: 50%; background: #fff; color: #142435; transition: scale var(--base) var(--out); }
+  @media (hover: hover) { .pair button:hover > .icon { scale: 1.12; } }
+  .pair figcaption { margin-top: 16px; }
+  .pair figcaption p { color: var(--muted); }
+  .zoom { max-width: none; max-height: none; width: 100%; height: 100dvh; padding: 0; border: 0; background: none; }
+  .zoom[open] { display: grid; place-items: center; }
+  .zoom::backdrop { background: rgb(12 24 37 / 0.88); }
+  .zoom img { max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); width: auto; border-radius: var(--r-m); }
+  .zoom button { position: fixed; top: 16px; right: 16px; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #142435; box-shadow: var(--shadow-m); }
+  .reviews { display: grid; gap: 32px clamp(32px, 6vw, 88px); }
+  .main-review blockquote { font-size: clamp(1.375rem, 2.4vw, 1.875rem); font-weight: 500; line-height: 1.4; letter-spacing: -0.012em; text-wrap: pretty; }
+  .main-review figcaption { margin-top: 20px; }
+  .reviews li { padding-block: 24px; border-top: 1px solid var(--line); }
+  .reviews li:last-child { padding-bottom: 0; }
+  .reviews li p { margin-top: 14px; }
+  .reviews figcaption b, .reviews li b { display: block; }
+  @media (min-width: 900px) { .reviews { grid-template-columns: 1fr 1fr; } .reviews li:first-child { padding-top: 0; border: 0; } }
+</style>

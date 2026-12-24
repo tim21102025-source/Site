@@ -1,0 +1,155 @@
+---
+import Icon from './Icon.astro';
+interface Props { spots: { id: string; label: string; x: number; y: number }[] }
+const { spots } = Astro.props;
+
+const towers = [
+  { x: 112, y: 330, w: 62, h: 200, tone: 't1' },
+  { x: 182, y: 286, w: 54, h: 250, tone: 't2' },
+  { x: 244, y: 366, w: 80, h: 170, tone: 't1' },
+  { x: 474, y: 306, w: 58, h: 230, tone: 't2' },
+  { x: 540, y: 372, w: 86, h: 170, tone: 't1' },
+];
+const cells = towers.flatMap((b, bi) => {
+  const cols = Math.floor((b.w - 10) / 12);
+  const rows = Math.floor((b.h - 14) / 15);
+  return Array.from({ length: cols * rows }, (_, i) => ({
+    x: b.x + 7 + (i % cols) * 12,
+    y: b.y + 11 + Math.floor(i / cols) * 15,
+    lit: (i * 7 + bi * 5 + Math.floor(i / 3)) % 7 < 2,
+  }));
+});
+const path = (list: { x: number; y: number }[]) => list.map((c) => `M${c.x} ${c.y}h5v7h-5z`).join('');
+---
+
+<div class="scene">
+  <div class="art">
+    <svg viewBox="0 0 720 640" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"></stop><stop offset="0.75" class="s2"></stop></linearGradient>
+        <linearGradient id="pvc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="p1"></stop><stop offset="1" class="p2"></stop></linearGradient>
+        <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1825" stop-opacity="0.22"></stop><stop offset="1" stop-color="#0c1825" stop-opacity="0"></stop></linearGradient>
+        <linearGradient id="under" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sh1"></stop><stop offset="1" class="sh2"></stop></linearGradient>
+        <linearGradient id="gleam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"></stop><stop offset="1" stop-color="#fff" stop-opacity="0.02"></stop></linearGradient>
+        <radialGradient id="glow"><stop offset="0" class="g1"></stop><stop offset="1" class="g2"></stop></radialGradient>
+        <clipPath id="view"><path d="M92 68h248v462H92zM404 68h232v462H404z"></path></clipPath>
+        <clipPath id="left"><path d="M92 68h248v462H92z"></path></clipPath>
+      </defs>
+
+      <path class="reveal" d="M38 14h644v562H38z"></path>
+      <rect x="50" y="26" width="620" height="548" rx="5" fill="url(#pvc)"></rect>
+
+      <g clip-path="url(#view)">
+        <path fill="url(#sky)" d="M88 60h560v480H88z"></path>
+        <circle cx="470" cy="150" r="120" fill="url(#glow)"></circle>
+        <g class="night">
+          <path fill="#fff" fill-opacity="0.8" d="M120 100h2v2h-2zM166 142h2v2h-2zM226 96h2v2h-2zM300 128h2v2h-2zM270 190h2v2h-2zM136 214h2v2h-2zM560 110h2v2h-2zM604 176h2v2h-2zM530 210h2v2h-2zM596 92h2v2h-2z"></path>
+          <path fill="#fdf0c4" d="M478 124a27 27 0 1 0 26 37 22 22 0 0 1-26-37z"></path>
+        </g>
+        <g class="day">
+          <circle cx="470" cy="150" r="26" fill="#fff8dc"></circle>
+          <path fill="#fff" fill-opacity="0.92" d="M112 196c3-14 22-17 29-6 7-15 34-13 37 5 14-2 21 13 10 19h-72c-13 0-14-16-4-18zM540 232c2-10 17-13 23-4 6-12 26-9 28 5 11-1 15 10 7 14h-57c-10 0-11-13-1-15z"></path>
+        </g>
+        <path class="h1" d="M88 388c50-34 104-46 156-28 46 16 86-18 140-28 90-16 180 14 264 34v180H88z"></path>
+        <g class="dome">
+          <path d="M424 336v-54h20v54zM427 282v-18h14v18zM396 340v-26h22v26zM452 340v-24h21v24z"></path>
+          <path class="gold" d="M425 264c0-11 6-13 9-23 3 10 9 12 9 23zM433 243h2v-14h-2zM430 233h8v2h-8zM398 314c0-8 6-10 9-17 3 7 9 9 9 17zM454 316c0-8 6-9 9-16 3 7 9 8 9 16z"></path>
+        </g>
+        <path class="h2" d="M88 420c70-24 124-8 190-22 84-18 140-44 220-28 64 12 104 20 150 18v160H88z"></path>
+        <path class="water" d="M88 452c160-16 400-16 560-4v100H88z"></path>
+        <path class="bridge" d="M88 456h560M306 456c26-44 112-44 138 0M330 456v-20M352 456v-30M375 456v-33M398 456v-30M420 456v-20"></path>
+        {towers.map((b) => <path class={b.tone} d={`M${b.x} ${b.y}h${b.w}v${b.h}h${-b.w}z`}></path>)}
+        {towers.map((b) => <path class="side" d={`M${b.x + b.w - 7} ${b.y}h7v${b.h}h-7z`}></path>)}
+        <path class="pane" d={path(cells)}></path>
+        <path class="lit" d={path(cells.filter((c) => c.lit))}></path>
+        <path class="tree" d="M88 540v-28c12-16 28-13 36-2 10-16 34-15 42 3 13-11 33-7 39 7 17-15 41-8 46 7 15-10 34-5 39 13h112c5-20 28-25 42-11 8-17 33-17 42-2 13-13 37-8 44 5 12-8 30-7 42 8v10z"></path>
+        <path fill="url(#gleam)" d="M92 320 262 68h62L92 412zM404 470 636 126v60L420 530h-16z"></path>
+        <path fill="url(#top)" d="M92 68h248v26H92zM404 68h232v26H404z"></path>
+      </g>
+
+      <g class="crack" clip-path="url(#left)">
+        <path d="M216 243 92 180M216 243l-66 287M216 243l124 78M216 243 262 68M216 243 92 330M216 243l92 287M216 243l124-60M216 243 180 68"></path>
+        <path class="thin" d="m172 220-10 70 62 24 44-36-10-62-52-22zM132 200l-14 128 104 52 86-68-16-112-98-38z"></path>
+      </g>
+
+      <g class="sash">
+        <path fill="url(#pvc)" class="edge" fill-rule="evenodd" d="M376 40h288v518H376zM404 68v462h232V68z"></path>
+        <path class="seam" d="M376 40l28 28M664 40l-28 28M376 558l28-28M664 558l-28-28"></path>
+        <path class="seal" d="M401 65h238v468H401z"></path>
+        <g class="handle"><rect class="plate" x="382" y="278" width="15" height="48" rx="7"></rect><rect class="grip" x="384" y="296" width="11" height="76" rx="5.5"></rect></g>
+        <path class="hinge" d="M660 88h8v30h-8zM660 482h8v30h-8z"></path>
+      </g>
+      <path class="edge none" d="M64 40h304v518H64zM92 68h248v462H92z"></path>
+      <path class="seam" d="M64 40l28 28M368 40l-28 28M64 558l28-28M368 558l-28-28"></path>
+
+      <path fill="url(#under)" d="M20 606h680v30H20z"></path>
+      <rect class="sill" x="8" y="576" width="704" height="30" rx="4"></rect>
+      <path class="sill-lip" d="M8 596h704v6a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"></path>
+      <g class="plant">
+        <path class="leaf" d="M592 540c-6-40-34-54-54-50 4 26 24 46 54 50zM596 540c-4-46 10-76 36-88 10 32-4 68-36 88zM596 542c14-32 40-44 62-38-6 24-30 40-62 38z"></path>
+        <path class="leaf2" d="M594 542c-18-30-16-62 2-84 16 26 16 58-2 84z"></path>
+        <path class="pot" d="M568 538h54l-7 36a5 5 0 0 1-5 4h-30a5 5 0 0 1-5-4z"></path><path class="pot-rim" d="M565 532h60v10h-60z"></path>
+      </g>
+      <path class="draft" d="M628 418H470c-26 0-28-34-6-34 14 0 18 16 8 22M628 440H432M628 462H494c-26 0-28 34-6 34 14 0 18-16 8-22"></path>
+      <path class="sill-crack" d="M196 576l12 12-9 7 14 11M202 588l-24 5M208 588l30-3"></path>
+    </svg>
+
+    {spots.map((s) => (
+      <button type="button" class="mark" data-mark={s.id} tabindex="-1" aria-hidden="true" style={`left:${s.x}%;top:${s.y}%`}>
+        <i><Icon name="plus" /></i><span>{s.label}</span>
+      </button>
+    ))}
+  </div>
+</div>
+
+<style>
+  .scene { position: relative; display: grid; place-items: center; padding: clamp(20px, 3vw, 40px) clamp(12px, 3vw, 40px); overflow: hidden; border-radius: var(--r-l); background: linear-gradient(160deg, light-dark(#d3e4f5, #1b3853), light-dark(#e9f2fb, #11263b)); }
+  .art { position: relative; width: 100%; max-width: 580px; }
+  svg:not(.icon) { display: block; width: 100%; height: auto; overflow: visible; }
+  .s1 { stop-color: light-dark(#5ea9e6, #0a1a33); } .s2 { stop-color: light-dark(#dff0fc, #2b5080); }
+  .p1 { stop-color: light-dark(#ffffff, #dbe5ee); } .p2 { stop-color: light-dark(#eef3f8, #b4c5d5); }
+  .sh1 { stop-color: light-dark(rgb(15 44 76 / 0.2), rgb(0 0 0 / 0.42)); } .sh2 { stop-color: rgb(15 44 76 / 0); }
+  .g1 { stop-color: light-dark(rgb(255 246 208 / 0.9), rgb(253 240 196 / 0.24)); } .g2 { stop-color: rgb(255 246 208 / 0); }
+  .night, .lit { opacity: var(--night); } .day { opacity: calc(1 - var(--night)); }
+  .reveal { fill: light-dark(#b9cfe4, #0b1b2b); }
+  .edge { stroke: light-dark(#c3d0dd, #8b9fb2); stroke-width: 1; } .none { fill: none; }
+  .seam { fill: none; stroke: light-dark(#d5dee7, #9aadbe); stroke-width: 1; }
+  .h1 { fill: light-dark(#a9d0c4, #1f4263); } .h2 { fill: light-dark(#79b295, #183551); }
+  .water { fill: light-dark(#8cc4e8, #173a60); } .tree { fill: light-dark(#4b8f6c, #0e2437); }
+  .dome { fill: light-dark(#ffffff, #7f97b0); } .gold { fill: light-dark(#eeb21c, #f2c24c); }
+  .bridge { fill: none; stroke: light-dark(#f7fafd, #5f7f9f); stroke-width: 3; }
+  .t1 { fill: light-dark(#eef1f3, #24425f); } .t2 { fill: light-dark(#fbfaf6, #2c4c6b); } .side { fill: light-dark(#d5dce2, #1b3650); }
+  .pane { fill: light-dark(#a3bfd6, #16304a); } .lit { fill: #ffdc85; }
+  .seal { fill: none; stroke: light-dark(#5a6b7c, #33465a); stroke-width: 2.5; transition: stroke var(--base); }
+  .plate { fill: light-dark(#dfe6ed, #a3b6c7); } .grip { fill: light-dark(#ffffff, #eaf1f7); stroke: light-dark(#8ea1b4, #6c8298); stroke-width: 1.25; } .hinge { fill: light-dark(#cbd6e0, #93a8bb); }
+  .sill { fill: light-dark(#ffffff, #dbe5ee); } .sill-lip { fill: light-dark(#dbe4ec, #a9bbcb); }
+  .leaf { fill: light-dark(#3f8a61, #2f6b4d); } .leaf2 { fill: light-dark(#5aa87c, #3f8561); } .pot { fill: light-dark(#f4bd2b, #c9971c); } .pot-rim { fill: light-dark(#ffcf4f, #dcab2f); }
+  .crack, .draft, .sill-crack { fill: none; opacity: 0; transition: opacity var(--base); }
+  .crack { stroke: #fff; stroke-width: 2; } .crack .thin { stroke-width: 1.25; stroke-opacity: 0.8; }
+  .draft { stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 3px rgb(12 24 37 / 0.45)); }
+  .sill-crack { stroke: #4a5d72; stroke-width: 2; }
+  .sash { transform-origin: 664px 558px; transition: transform var(--slow) var(--out); }
+  .handle { transform-origin: 389px 302px; transition: transform var(--slow) var(--out); }
+  :global(.has-glass) .crack, :global(.has-seal) .draft, :global(.has-sill) .sill-crack { opacity: 1; }
+  :global(.has-seal) .seal { stroke: #d92d20; }
+  :global(.has-handle) .handle { transform: rotate(-34deg); }
+  :global(.has-sash) .sash { transform: translateX(-4px) rotate(-1.3deg); }
+
+  .mark { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; background: none; }
+  .mark i { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #142435; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.4), 0 3px 10px rgb(12 24 37 / 0.3); transition: background-color var(--fast), color var(--fast), scale var(--base) var(--out); }
+  .mark .icon { width: 18px; height: 18px; stroke-width: 2.4; transition: rotate var(--base) var(--out); }
+  .mark span { position: absolute; bottom: calc(100% - 2px); left: 50%; translate: -50% 4px; padding: 6px 10px; border-radius: var(--r-s); background: #142435; color: #fff; font-size: 0.875rem; font-weight: 500; line-height: 1.2; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--fast), translate var(--base) var(--out); }
+  .mark.on i { background: #d92d20; color: #fff; }
+  .mark.on .icon { rotate: 45deg; }
+  .mark:is(:hover, :global(.hot)) i { scale: 1.14; }
+  .mark:is(:hover, :global(.hot)) span { opacity: 1; translate: -50% 0; }
+  .mark[data-mark='seal'] span { left: auto; right: 0; translate: 0 4px; }
+  .mark[data-mark='seal']:is(:hover, :global(.hot)) span { translate: 0; }
+  .mark[data-mark='sash'] span { top: calc(100% - 2px); bottom: auto; }
+  @media (hover: none) { .mark span { display: none; } }
+  @media (max-width: 480px) { .mark i { width: 28px; height: 28px; } }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.has-seal) .draft { animation: blow 1.8s ease-in-out infinite alternate; }
+    @keyframes blow { from { transform: translateX(6px); } to { transform: translateX(-8px); } }
+  }
+</style>

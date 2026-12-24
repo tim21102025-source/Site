@@ -1,0 +1,141 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import PageShell from './PageShell.astro';
+import BlogCard from './BlogCard.astro';
+import LeadSection from './LeadSection.astro';
+import PhotoBand from './PhotoBand.astro';
+import Icon from './Icon.astro';
+import '../../styles/pages.css';
+import { ui } from '../../i18n';
+import { words } from '../../data/words';
+import { langOf, localPath } from '../../lib/site';
+import { sizeOf } from '../../lib/modernize';
+
+interface Props { post: CollectionEntry<'blog'>; posts: CollectionEntry<'blog'>[] }
+const { post, posts } = Astro.props;
+const { data } = post;
+const { Content } = await render(post);
+const lang = langOf(Astro.url.pathname);
+const w = words[lang];
+const site = 'https://uws.com.ua';
+const url = site + localPath(lang, `/blog/${post.id}/`);
+const src = data.image.replace(/\.jpe?g$/, '.webp');
+const size = await sizeOf(src);
+const face = await sizeOf('/assets/img/blog/blog-author.webp');
+const related = posts.filter((p) => p.id !== post.id && p.data.category === data.category).slice(0, 3);
+const date = new Date(data.date).toLocaleDateString({ uk: 'uk-UA', ru: 'ru-RU', en: 'en-GB' }[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const schemas = [
+  {
+    '@context': 'https://schema.org', '@type': 'Article', headline: data.title, description: data.description,
+    author: { '@type': 'Person', name: data.author }, datePublished: data.date, dateModified: data.date,
+    publisher: { '@type': 'Organization', name: ui[lang].ogSiteName, logo: { '@type': 'ImageObject', url: `${site}/assets/img/logo.png` } },
+    image: site + data.image, mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [[w.home, '/'], [w.blog.title, '/blog/'], [data.title, `/blog/${post.id}/`]].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: site + localPath(lang, path) })),
+  },
+  ...(data.faq.length
+    ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: data.faq.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) }]
+    : []),
+];
+---
+<PageShell title={`${data.title} | UWS ${lang === 'en' ? 'Blog' : 'Блог'}`} description={data.description} structuredData={schemas} type="article" image={data.image}>
+  <div class="progress" aria-hidden="true"></div>
+  <div class="paper"><article class="wrap">
+    <header>
+      <nav aria-label={w.crumbs}><a href={localPath(lang, '/')}>{w.home}</a><Icon name="arrow" /><a href={localPath(lang, '/blog/')}>{w.blog.title}</a><Icon name="arrow" /><span>{data.category}</span></nav>
+      <h1>{data.title}</h1>
+      <p class="meta"><span>{data.author}</span><time datetime={data.date}>{date}</time><span>{data.readTime}</span></p>
+    </header>
+    <img class="cover" src={src} alt={data.title} {...size} fetchpriority="high" />
+    <div class="cols">
+      {data.toc.length > 0 && (
+        <aside>
+          <details open data-toc>
+            <summary>{w.blog.toc}<Icon name="down" /></summary>
+            <ol>{data.toc.map((i) => <li><a href={`#${i.id}`} data-spy>{i.title}</a></li>)}</ol>
+          </details>
+          {/* На телефоні зміст згорнутий ще до першого показу, щоб текст не стрибав */}
+          <script is:inline>if (innerWidth < 1000) document.querySelector('[data-toc]').open = false;</script>
+        </aside>
+      )}
+      <div class="text">
+        <div class="prose"><Content /></div>
+        <PhotoBand title={w.blog.ask} text={w.blog.askText} />
+        {data.faq.length > 0 && (
+          <section class="faq" id="faq">
+            <h2>{w.blog.faq}</h2>
+            {data.faq.map((f) => (
+              <details class="qa plain"><summary><span>{f.question}</span><i class="latch" aria-hidden="true"></i></summary><div class="answer"><p>{f.answer}</p></div></details>
+            ))}
+          </section>
+        )}
+        <p class="author"><img src="/assets/img/blog/blog-author.webp" alt="" {...face} loading="lazy" /><span><b>{data.author}</b><small>{w.blog.author}</small><a href={localPath(lang, '/blog/')}>{w.blog.back}</a></span></p>
+      </div>
+    </div>
+  </article></div>
+  {related.length > 0 && (
+    <section class="section tint" id="related">
+      <div class="wrap">
+        <div class="section-head"><h2>{w.blog.more}</h2></div>
+        <ul class="more">{related.map((p) => <BlogCard post={p} level="h3" />)}</ul>
+      </div>
+    </section>
+  )}
+  <LeadSection />
+</PageShell>
+
+<style>
+  .paper { background: linear-gradient(light-dark(#e3eef9, #0f2134), var(--bg) 420px); }
+  article { padding-bottom: clamp(64px, 7.5vw, 104px); }
+  header { max-width: 860px; padding-block: clamp(16px, 2.4vw, 32px) 28px; }
+  header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-bottom: 12px; color: var(--muted); font-size: 0.9375rem; }
+  header nav a { padding: 10px 0; color: inherit; text-decoration: none; }
+  header nav .icon { width: 14px; height: 14px; }
+  h1 { font-size: clamp(2.125rem, 4.4vw, 3.375rem); line-height: 1.08; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 16px; color: var(--muted); }
+  .cover { width: 100%; max-height: 560px; border-radius: var(--r-xl); object-fit: cover; }
+  .cols { display: grid; gap: 28px clamp(40px, 6vw, 88px); margin-top: clamp(24px, 4vw, 48px); }
+  .text { max-width: 720px; }
+  aside summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 600; }
+  aside .icon { transition: rotate var(--base) var(--out); }
+  aside [open] .icon { rotate: 180deg; }
+  aside li a { display: block; padding: 9px 0 9px 14px; border-left: 2px solid var(--line); color: var(--muted); font-size: 0.9375rem; line-height: 1.4; text-decoration: none; transition: color var(--fast), border-color var(--fast); }
+  aside li a[aria-current] { border-color: var(--accent); color: var(--ink); font-weight: 500; }
+  @media (hover: hover) { aside li a:hover { color: var(--ink); } }
+  @media (max-width: 999px) { aside details { padding: 4px 18px; border: 1px solid var(--line); border-radius: var(--r-m); } aside ol { padding-bottom: 14px; } }
+  @media (min-width: 1000px) {
+    .cols { grid-template-columns: 260px minmax(0, 1fr); }
+    aside details { position: sticky; top: 96px; }
+    aside summary { pointer-events: none; } aside summary .icon { display: none; }
+  }
+  .prose { font-size: 1.0625rem; line-height: 1.7; }
+  .prose :global(> * + *) { margin-top: 1.1em; }
+  .prose :global(h2) { margin-top: 1.7em; font-size: clamp(1.75rem, 3vw, 2.25rem); line-height: 1.12; scroll-margin-top: 92px; }
+  .prose :global(> :first-child) { margin-top: 0; }
+  .prose :global(h3) { margin-top: 1.6em; font-size: 1.25rem; scroll-margin-top: 92px; }
+  .prose :global(:is(ul, ol)) { display: grid; gap: 8px; padding-left: 1.4em; }
+  .prose :global(ul) { list-style: disc; } .prose :global(ol) { list-style: decimal; }
+  .prose :global(li::marker) { color: var(--link); font-weight: 600; }
+  .prose :global(blockquote) { padding: 18px 22px; border: 1px solid var(--picked-line); border-radius: var(--r-m); background: var(--picked); }
+  .prose :global(img) { border-radius: var(--r-l); }
+  .prose :global(table) { display: block; width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.45; }
+  .prose :global(:is(th, td)) { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .prose :global(th) { font-weight: 600; }
+  .faq { margin-top: clamp(44px, 5vw, 64px); } .faq h2 { margin-bottom: 16px; font-size: 2.125rem; }
+  .author { display: flex; align-items: center; gap: 18px; margin-top: 40px; }
+  .author img { width: 72px; height: 72px; border-radius: 16px; object-fit: cover; }
+  .author b, .author small { display: block; }
+  .author a { display: inline-block; padding: 6px 0; font-size: 0.9375rem; }
+  .text :global(.ask-photo) { grid-template-columns: auto 1fr; }
+  .text :global(.ask-photo .box) { grid-column: 1 / -1; }
+  .more { display: grid; gap: 40px 24px; }
+  @media (min-width: 760px) { .more { grid-template-columns: repeat(3, 1fr); } }
+  /* Скільки вже прочитано */
+  .progress { display: none; }
+  @supports (animation-timeline: scroll()) {
+    .progress { position: fixed; inset: 0 0 auto; z-index: 30; display: block; height: 3px; background: var(--accent); transform-origin: 0 0; animation: read linear both; animation-timeline: scroll(); }
+    @keyframes read { from { scale: 0 1; } }
+  }
+</style>

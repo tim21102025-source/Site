@@ -1,5 +1,7 @@
 ---
 import { ui, type Lang } from '../i18n';
+import AbTest from '../components/AbTest.astro';
+import { NEW_PREFIX } from '../lib/site';
 
 interface Props {
   lang: Lang;
@@ -28,13 +30,18 @@ const {
 } = Astro.props;
 
 const t = ui[lang];
-const canonicalUrl = `${t.canonicalBase}${canonicalPath}`;
+/* Адреси зі скісною рискою в кінці: саме такі віддає GitHub Pages, без зайвого переадресування */
+const base = `${canonicalPath.replace(/^\/(ru|en)(?=\/|$)/, '').replace(/\/$/, '')}/`;
+const urlFor = (l: Lang) => `${t.canonicalBase}${l === 'uk' ? '' : `/${l}`}${base}`;
+const canonicalUrl = urlFor(lang);
 ---
 
 <!DOCTYPE html>
 <html lang={lang}>
 <head>
   <meta charset="utf-8">
+  {/* Рекламний лендинг має лише одну версію й у тесті не бере участі */}
+  {!canonicalPath.startsWith('/landing') && <AbTest variant="old" pair={robotsNoindex ? `${NEW_PREFIX}/404/` : undefined} />}
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
 
   <title>{title}</title>
@@ -59,11 +66,13 @@ const canonicalUrl = `${t.canonicalBase}${canonicalPath}`;
 
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-QMT9NJ5M5H"></script>
-  <script>
+  {/* is:inline обовʼязковий: інакше Astro сховає gtag у модуль і події не надсилатимуться */}
+  <script is:inline>
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
-    const gaConfig = { debug_mode: new URLSearchParams(window.location.search).get('debug_mode') === 'true' };
+    const gaConfig = { debug_mode: new URLSearchParams(window.location.search).get('debug_mode') === 'true', ...window.gaExtra };
+    if (!/(^|\.)uws\.com\.ua$/.test(location.hostname)) window['ga-disable-G-QMT9NJ5M5H'] = true;
     gtag('config', 'G-QMT9NJ5M5H', gaConfig);
   </script>
 
@@ -100,30 +109,10 @@ const canonicalUrl = `${t.canonicalBase}${canonicalPath}`;
 
   <!-- Canonical & i18n -->
   <link rel="canonical" href={canonicalUrl} />
-  {(() => {
-    const isEn = lang === 'en';
-    const isRu = lang === 'ru';
-    const base = t.canonicalBase;
-    let ukPath = canonicalPath;
-    let ruPath = `/ru${canonicalPath}`;
-    let enPath = `/en${canonicalPath}`;
-    if (isRu) {
-      ukPath = canonicalPath.replace(/^\/ru/, '') || '/';
-      enPath = `/en${ukPath}`;
-    }
-    if (isEn) {
-      ukPath = canonicalPath.replace(/^\/en/, '') || '/';
-      ruPath = `/ru${ukPath}`;
-    }
-    return (
-      <>
-        <link rel="alternate" hreflang="uk" href={`${base}${ukPath}`} />
-        <link rel="alternate" hreflang="ru" href={`${base}${ruPath}`} />
-        <link rel="alternate" hreflang="en" href={`${base}${enPath}`} />
-        <link rel="alternate" hreflang="x-default" href={`${base}${ukPath}`} />
-      </>
-    );
-  })()}
+  <link rel="alternate" hreflang="uk" href={urlFor('uk')} />
+  <link rel="alternate" hreflang="ru" href={urlFor('ru')} />
+  <link rel="alternate" hreflang="en" href={urlFor('en')} />
+  <link rel="alternate" hreflang="x-default" href={urlFor('uk')} />
 </head>
 <body>
   <slot />
@@ -136,5 +125,8 @@ const canonicalUrl = `${t.canonicalBase}${canonicalPath}`;
   <script src="/assets/vendor/swiper/swiper-bundle.min.js" defer></script>
   <script src="/assets/vendor/purecounter/purecounter_vanilla.js" defer></script>
   <script src="/assets/js/main.js" defer></script>
+  <script>
+    import '../scripts/analytics';
+  </script>
 </body>
 </html>

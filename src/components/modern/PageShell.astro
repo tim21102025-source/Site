@@ -1,0 +1,19 @@
+---
+/** Спільна оболонка сторінок нового дизайну: мова й адреса беруться з URL */
+import ModernLayout from '../../layouts/ModernLayout.astro';
+import SiteHeader from './SiteHeader.astro';
+import SiteFooter from './SiteFooter.astro';
+import LeadDialog from './LeadDialog.astro';
+import { words } from '../../data/words';
+import { basePath, langOf } from '../../lib/site';
+
+interface Props { title: string; description: string; structuredData?: unknown[]; image?: string; type?: string; noindex?: boolean }
+const lang = langOf(Astro.url.pathname);
+---
+<ModernLayout {...Astro.props}>
+  <a class="skip" href="#main">{words[lang].skip}</a>
+  <SiteHeader lang={lang} path={basePath(Astro.url.pathname)} />
+  <main id="main"><slot /></main>
+  <LeadDialog />
+  <SiteFooter lang={lang} />
+</ModernLayout>

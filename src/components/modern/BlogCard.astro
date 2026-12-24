@@ -1,0 +1,41 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { langOf, localPath } from '../../lib/site';
+import { sizeOf } from '../../lib/modernize';
+interface Props { post: CollectionEntry<'blog'>; big?: boolean; level?: 'h2' | 'h3' }
+const { post, big = false, level: Tag = 'h2' } = Astro.props;
+const lang = langOf(Astro.url.pathname);
+const { data } = post;
+const src = data.image.replace(/\.jpe?g$/, '.webp');
+const size = await sizeOf(src);
+const date = new Date(data.date).toLocaleDateString({ uk: 'uk-UA', ru: 'ru-RU', en: 'en-GB' }[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<li class:list={['post', { big }]} data-category={data.category}>
+  <a href={localPath(lang, `/blog/${post.id}/`)}>
+    <img src={src} alt="" {...size} loading={big ? 'eager' : 'lazy'} fetchpriority={big ? 'high' : undefined} />
+    <span class="in">
+      <small>{data.category} · {data.readTime}</small>
+      <Tag>{data.title}</Tag>
+      <span class="about">{data.description}</span>
+      <time datetime={data.date}>{date}</time>
+    </span>
+  </a>
+</li>
+
+<style>
+  a { display: flex; flex-direction: column; gap: 16px; height: 100%; color: inherit; text-decoration: none; border-radius: var(--r-l); }
+  img { width: 100%; aspect-ratio: 3 / 2; border-radius: var(--r-l); object-fit: cover; }
+  .in { display: flex; flex: 1; flex-direction: column; gap: 6px; }
+  h2, h3 { font: 600 1.1875rem/1.35 'Onest', 'Onest Fallback', system-ui, sans-serif; letter-spacing: 0; transition: color var(--fast); }
+  .about { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  small, time { color: var(--muted); font-size: 0.875rem; }
+  time { margin-top: auto; padding-top: 4px; }
+  @media (hover: hover) { a:hover :is(h2, h3) { color: var(--link); } }
+  @media (min-width: 900px) {
+    .big { grid-column: 1 / -1; }
+    .big a { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; }
+    .big .in { gap: 12px; }
+    .big :is(h2, h3) { font: 700 2.25rem/1.1 var(--display); }
+    .big .about { font-size: 1.0625rem; -webkit-line-clamp: 4; }
+  }
+</style>

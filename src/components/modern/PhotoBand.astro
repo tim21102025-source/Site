@@ -1,0 +1,15 @@
+---
+import Glyph from './Glyph.astro';
+import Messengers from './Messengers.astro';
+import { words } from '../../data/words';
+import { langOf } from '../../lib/site';
+interface Props { title?: string; text?: string }
+const w = words[langOf(Astro.url.pathname)].photo;
+const { title = w.title, text = w.text } = Astro.props;
+
+---
+<div class="ask-photo">
+  <Glyph name="photo" size={56} />
+  <div><h3>{title}</h3><p>{text}</p></div>
+  <Messengers />
+</div>

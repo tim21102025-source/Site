@@ -1,0 +1,45 @@
+---
+import Glyph from './Glyph.astro';
+import Icon from './Icon.astro';
+import { homeOf } from '../../data/home';
+import { words } from '../../data/words';
+import { langOf } from '../../lib/site';
+const lang = langOf(Astro.url.pathname);
+const t = homeOf(lang);
+
+---
+<div class="section-head">
+  <h2>{t.stepsTitle}</h2>
+  <p>{t.stepsText}</p>
+</div>
+<ol class="steps">
+  {t.steps.map((s) => <li class="step"><Glyph name={s.icon} size={48} /><h3>{s.title}</h3><b>{s.time}</b><p>{s.text}</p></li>)}
+</ol>
+<div class="after-steps">
+  <a class="btn btn-main" href="#get-started"><Icon name="call" />{words[lang].cta}</a>
+  <dl>{t.brands.map(([kind, names]) => <div><dt>{kind}</dt><dd>{names.map((n) => <span>{n}</span>)}</dd></div>)}</dl>
+</div>
+
+<style>
+  .steps { display: grid; gap: 28px; }
+  .step { position: relative; display: grid; grid-template-columns: 48px 1fr; column-gap: 18px; }
+  .step > :global(.glyph) { grid-row: 1 / 4; }
+  .step > :not(.glyph) { grid-column: 2; }
+  .step h3 { font: 700 1.5rem/1.15 var(--display); }
+  .step b { margin-top: 4px; color: var(--link); font-weight: 500; line-height: 1.4; }
+  .step p { margin-top: 6px; color: var(--muted); }
+  .step:not(:last-child)::after { content: ''; position: absolute; top: 60px; bottom: -18px; left: 23px; width: 2px; background: var(--line); }
+  @media (min-width: 900px) {
+    .steps { grid-template-columns: repeat(4, 1fr); gap: 24px; }
+    .step { display: block; }
+    .step h3 { margin-top: 18px; }
+    .step b { display: block; }
+    .step:not(:last-child)::after { top: 23px; bottom: auto; left: 68px; right: -4px; width: auto; height: 2px; }
+  }
+  .after-steps { display: grid; gap: 28px; margin-top: clamp(32px, 4vw, 48px); }
+  .after-steps .btn { min-height: 54px; padding-inline: 28px; }
+  .after-steps dl { display: grid; gap: 14px; }
+  .after-steps dt { color: var(--muted); font-size: 0.875rem; }
+  .after-steps dd { display: flex; flex-wrap: wrap; gap: 2px 22px; font: 700 1.375rem/1.4 var(--display); color: light-dark(var(--n-700), #c3d2e1); }
+  @media (min-width: 900px) { .after-steps { grid-template-columns: auto auto; justify-content: space-between; align-items: center; } .after-steps dl { display: flex; gap: 48px; } }
+</style>

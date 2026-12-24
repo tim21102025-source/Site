@@ -1,0 +1,54 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import PageShell from './PageShell.astro';
+import PageTop from './PageTop.astro';
+import BlogCard from './BlogCard.astro';
+import LeadSection from './LeadSection.astro';
+import PhotoBand from './PhotoBand.astro';
+import { words } from '../../data/words';
+import { langOf, localPath } from '../../lib/site';
+
+interface Props { posts: CollectionEntry<'blog'>[] }
+const { posts } = Astro.props;
+const lang = langOf(Astro.url.pathname);
+const w = words[lang].blog;
+const categories = [...new Set(posts.map((p) => p.data.category))];
+const site = 'https://uws.com.ua';
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: w.metaTitle,
+  description: w.meta,
+  url: site + localPath(lang, '/blog/'),
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: site + localPath(lang, `/blog/${p.id}/`), name: p.data.title })),
+  },
+};
+---
+<PageShell title={w.metaTitle} description={w.meta} structuredData={[schema]}>
+  <PageTop title={w.heading} text={w.text} current={w.title} actions={false} />
+  <section class="wrap list" id="blog">
+    <div class="filter" role="group" aria-label={w.title} data-blog-filter>
+      <button type="button" aria-pressed="true" data-category="">{w.all}<span class="num">{posts.length}</span></button>
+      {categories.map((c) => <button type="button" aria-pressed="false" data-category={c}>{c}<span class="num">{posts.filter((p) => p.data.category === c).length}</span></button>)}
+    </div>
+    <ul class="grid" data-blog-grid>
+      {posts.map((post, i) => <BlogCard post={post} big={i === 0} />)}
+    </ul>
+    <PhotoBand title={w.ask} text={w.askText} />
+  </section>
+  <LeadSection />
+</PageShell>
+
+<style>
+  .list { padding-bottom: clamp(64px, 7.5vw, 104px); }
+  .filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+  .filter button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--raised); font-weight: 500; transition: background-color var(--fast), border-color var(--fast); }
+  .filter span { color: var(--muted); font-size: 0.875rem; }
+  .filter [aria-pressed='true'] { border-color: var(--picked-line); background: var(--picked); }
+  @media (hover: hover) { .filter button:hover { border-color: var(--field); } }
+  .grid { display: grid; gap: 40px 24px; }
+  @media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+</style>

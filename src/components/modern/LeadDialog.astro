@@ -1,0 +1,35 @@
+---
+import Icon from './Icon.astro';
+import LeadForm from './LeadForm.astro';
+import { words } from '../../data/words';
+import { langOf } from '../../lib/site';
+const w = words[langOf(Astro.url.pathname)];
+---
+<dialog id="lead-dialog" aria-labelledby="lead-dialog-title">
+  <div class="box">
+    <button class="x" type="button" data-close aria-label={w.close}><Icon name="close" /></button>
+    <h2 id="lead-dialog-title">{w.dialog.title}</h2>
+    <p>{w.dialog.text}</p>
+    <LeadForm id="dialog" />
+  </div>
+</dialog>
+
+<style>
+  dialog { width: min(480px, 100%); max-width: none; max-height: 100dvh; margin: auto; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible; }
+  dialog::backdrop { background: rgb(12 24 37 / 0.6); }
+  .box { position: relative; max-height: calc(100dvh - 32px); padding: 28px 28px 4px; border-radius: var(--r-l); background: var(--raised); box-shadow: var(--shadow-m); overflow-y: auto; overscroll-behavior: contain; }
+  h2 { padding-right: 40px; font-size: 1.875rem; }
+  h2 + p { margin-top: 8px; color: var(--muted); }
+  .box > :global(.card) { padding: 20px 0 24px; box-shadow: none; background: none; }
+  .x { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--hover); color: inherit; }
+  @media (max-width: 560px) {
+    dialog { margin: auto 0 0; }
+    .box { max-height: calc(100dvh - 24px); padding: 24px 20px calc(4px + env(safe-area-inset-bottom)); border-radius: var(--r-l) var(--r-l) 0 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: rise var(--slow) var(--out); }
+    dialog[open]::backdrop { animation: fade var(--base) ease-out; }
+    @keyframes rise { from { opacity: 0; translate: 0 24px; } }
+    @keyframes fade { from { opacity: 0; } }
+  }
+</style>

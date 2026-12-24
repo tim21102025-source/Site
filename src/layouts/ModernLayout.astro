@@ -1,0 +1,96 @@
+---
+import '../styles/modern.css';
+import '../styles/blocks.css';
+import AbTest from '../components/AbTest.astro';
+import { ui, type Lang } from '../i18n';
+import { basePath, langOf, localPath, toNewLinks } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+  structuredData?: unknown[];
+  image?: string;
+  type?: string;
+  noindex?: boolean;
+}
+
+const { title, description, structuredData = [], image, type = 'website', noindex = false } = Astro.props;
+const lang = langOf(Astro.url.pathname);
+const path = basePath(Astro.url.pathname);
+const body = toNewLinks(await Astro.slots.render('default'));
+const t = ui[lang];
+/* Канонічна адреса завжди без /new: для пошуку це одна й та сама сторінка */
+const urlFor = (l: Lang) => t.canonicalBase + localPath(l, path);
+const ogImage = image ? t.canonicalBase + image : t.ogImage;
+const locale = { uk: 'uk_UA', ru: 'ru_RU', en: 'en_US' }[lang];
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://*.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://tg-proxy-master.tim21102025.workers.dev",
+  "frame-src 'none'",
+].join('; ');
+---
+
+<!DOCTYPE html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <AbTest variant="new" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta http-equiv="Content-Security-Policy" content={csp} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#e3eef9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f2134" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      // До першого показу, щоб збережена тема не блимала
+      try {
+        const saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch { /* сховище недоступне */ }
+    </script>
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={urlFor(lang)} />
+    <link rel="alternate" hreflang="uk" href={urlFor('uk')} />
+    <link rel="alternate" hreflang="ru" href={urlFor('ru')} />
+    <link rel="alternate" hreflang="en" href={urlFor('en')} />
+    <link rel="alternate" hreflang="x-default" href={urlFor('uk')} />
+    <link rel="preload" href="/assets/fonts/fira-condensed-cyrillic-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/fira-condensed-latin-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/assets/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:url" content={urlFor(lang)} />
+    <meta property="og:type" content={type} />
+    <meta property="og:locale" content={locale} />
+    <meta property="og:site_name" content={t.ogSiteName} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {structuredData.map((data) => <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />)}
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-QMT9NJ5M5H', {
+        ...window.gaExtra,
+        ...(new URLSearchParams(location.search).get('debug_mode') === 'true' && { debug_mode: true }),
+      });
+      if (!/(^|\.)uws\.com\.ua$/.test(location.hostname)) window['ga-disable-G-QMT9NJ5M5H'] = true;
+    </script>
+    {/* Завантажується так само, як на старих сторінках, інакше A/B-тест недорахує тих, хто швидко пішов */}
+    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-QMT9NJ5M5H"></script>
+  </head>
+  <body>
+    <Fragment set:html={body} />
+    <script>
+      import '../scripts/modern';
+    </script>
+  </body>
+</html>

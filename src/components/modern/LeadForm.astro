@@ -1,0 +1,103 @@
+---
+import Icon from './Icon.astro';
+import Messengers from './Messengers.astro';
+import { words } from '../../data/words';
+import { langOf } from '../../lib/site';
+interface Props { id: string }
+const { id } = Astro.props;
+const w = words[langOf(Astro.url.pathname)].form;
+---
+<div class="card">
+  <form data-lead-form data-remove-file={w.remove} novalidate>
+    <p class="estimate" data-estimate hidden><Icon name="wallet" /><span><b>{w.estimate}</b><span data-estimate-text></span></span></p>
+    <input type="hidden" name="estimate" />
+    <div class="f">
+      <label for={`${id}-phone`}>{w.phone}</label>
+      <div class="field">
+        <Icon name="phone" />
+        <input class="num" id={`${id}-phone`} name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="066 057 52 02" required aria-describedby={`${id}-phone-error`} />
+        <Icon name="check" class="ok" />
+      </div>
+      <p class="err" id={`${id}-phone-error`} hidden><Icon name="alert" />{w.phoneError}</p>
+    </div>
+    <div class="f">
+      <label for={`${id}-name`}>{w.name} <small>{w.optional}</small></label>
+      <div class="field">
+        <Icon name="user" />
+        <input id={`${id}-name`} name="name" autocomplete="name" maxlength="80" />
+      </div>
+    </div>
+    <details class="more">
+      <summary><Icon name="camera" />{w.more}<Icon name="down" /></summary>
+      <div class="more-in">
+        <label class="file"><Icon name="camera" /><span><b>{w.pick}</b><small>{w.pickNote}</small></span><input class="vh" type="file" accept="image/*,video/*" multiple /></label>
+        <div class="files" data-files></div>
+        <div class="f"><label for={`${id}-text`}>{w.text}</label><textarea id={`${id}-text`} name="message" rows="3" maxlength="1500"></textarea></div>
+      </div>
+    </details>
+    <input class="hp" name="hp_field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <button class="btn btn-main" type="submit"><Icon name="call" />{w.submit}</button>
+    <p class="err" data-error role="alert" hidden><Icon name="alert" /><span>{w.fail} <a href="tel:+380660575202">066&nbsp;057-52-02</a>.</span></p>
+    <p class="note"><Icon name="clock" /><span data-callback-time>{w.soon}</span></p>
+  </form>
+  <div class="done" data-done tabindex="-1" role="status" hidden>
+    <span><Icon name="check" /></span>
+    <h3>{w.done}</h3>
+    <p data-callback-time>{w.soon}</p>
+  </div>
+  <div class="msg">
+    <p>{w.or}</p>
+    <Messengers />
+  </div>
+</div>
+
+<style>
+  .card { padding: clamp(20px, 2.6vw, 32px); border-radius: var(--r-l); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-m); }
+  form { display: grid; gap: 18px; }
+  .f { display: grid; gap: 6px; }
+  .f label { font-weight: 500; }
+  small { display: inline; color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+  .field { position: relative; }
+  .field .icon { position: absolute; top: 16px; left: 14px; color: var(--muted); pointer-events: none; transition: color var(--fast); }
+  .field input { padding-left: 44px; }
+  .field:focus-within .icon:first-child { color: var(--link); }
+  .field .ok { left: auto; right: 14px; color: var(--ok); stroke-width: 2.6; opacity: 0; scale: 0.6; transition: opacity var(--fast), scale var(--base) var(--out); }
+  .field:has([data-valid]) .ok { opacity: 1; scale: 1; }
+  .f input, textarea { width: 100%; min-height: 52px; padding-block: 12px; padding-right: 44px; border: 1px solid var(--field); border-radius: var(--r-m); background: light-dark(#fff, var(--n-900)); font-size: 1.0625rem; transition: border-color var(--fast), box-shadow var(--fast); }
+  textarea { padding-inline: 14px; }
+  .f input:focus, textarea:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 3px light-dark(rgb(35 116 196 / 0.24), rgb(147 197 245 / 0.32)); }
+  .f [aria-invalid='true'], .f [aria-invalid='true']:focus { border-color: var(--error); }
+  @media (hover: hover) { .f input:hover:not(:focus), textarea:hover:not(:focus) { border-color: var(--ink); } }
+  input::placeholder { color: light-dark(#66788c, #8fa3b8); opacity: 1; }
+  textarea { display: block; resize: vertical; }
+  .err { display: flex; gap: 6px; color: var(--error); font-size: 0.9375rem; line-height: 1.45; }
+  .err .icon { width: 18px; height: 18px; margin-top: 2px; }
+  .estimate { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--picked-line); border-radius: var(--r-m); background: var(--picked); line-height: 1.45; }
+  .estimate .icon { margin-top: 2px; }
+  .estimate b, .estimate span span { display: block; }
+  .estimate b, .file b { font-weight: 600; }
+  .hp { display: none; }
+  .more { margin-block: -8px; }
+  .more summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-radius: var(--r-s); color: var(--link); font-weight: 500; }
+  .more summary .icon:last-child { width: 16px; height: 16px; transition: rotate var(--base) var(--out); }
+  .more[open] summary .icon:last-child { rotate: 180deg; }
+  .more-in { display: grid; gap: 14px; padding-block: 8px 12px; }
+  .file { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 16px; border: 1.5px dashed var(--field); border-radius: var(--r-m); transition: background-color var(--fast), border-color var(--fast); }
+  .file .icon { width: 24px; height: 24px; color: var(--link); }
+  .file b, .file small { display: block; line-height: 1.4; }
+  @media (hover: hover) { .file:hover { background: var(--hover); border-color: var(--link); } }
+  .file:focus-within { outline: 3px solid var(--link); outline-offset: 2px; }
+  .files { display: flex; flex-wrap: wrap; gap: 8px; }
+  .files:empty { display: none; }
+  .files :global(button) { max-width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: var(--r-s); background: var(--hover); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9375rem; }
+  .btn-main { min-height: 54px; font-size: 1.0625rem; }
+  .note { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: -6px; color: var(--muted); font-size: 0.9375rem; line-height: 1.4; }
+  .note .icon { width: 16px; height: 16px; }
+  .done { padding: 24px 0; text-align: center; outline: none; }
+  .done > span { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 12px; border-radius: 50%; background: light-dark(#dff5e8, #17402b); color: var(--ok); }
+  .done .icon { width: 28px; height: 28px; stroke-width: 2.4; }
+  .done h3 { font-size: 1.375rem; }
+  .done p { margin-top: 6px; color: var(--muted); }
+  .msg { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .msg p { margin-bottom: 10px; color: var(--muted); font-size: 0.9375rem; text-align: center; }
+</style>

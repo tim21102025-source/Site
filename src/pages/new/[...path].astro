@@ -1,0 +1,38 @@
+---
+/**
+ * Новий дизайн усього сайту під адресою /new/… на час A/B-тесту.
+ * Головна й блог мають власні шаблони, решта сторінок збирається з текстів старих сторінок.
+ */
+import { getCollection, type CollectionEntry } from 'astro:content';
+import HomePage from '../../components/modern/HomePage.astro';
+import InnerPage from '../../components/modern/InnerPage.astro';
+import BlogIndex from '../../components/modern/BlogIndex.astro';
+import BlogPost from '../../components/modern/BlogPost.astro';
+import type { Lang } from '../../i18n';
+
+export async function getStaticPaths() {
+  const files = import.meta.glob('../{,ru/,en/}{404,about,aktsiya,conditions,contact,diagnostics,doglyad,faq,price,services,vidnovlennya,service-details-*}.astro');
+  const inner = Object.keys(files).map((file) => ({
+    params: { path: file.replace('../', '').replace('.astro', '') },
+    props: { kind: 'inner', file },
+  }));
+  const collections = [['uk', 'blog', ''], ['ru', 'blog-ru', 'ru/'], ['en', 'blog-en', 'en/']] as const;
+  const blog = await Promise.all(
+    collections.map(async ([, name, prefix]) => {
+      const posts = (await getCollection(name)) as CollectionEntry<'blog'>[];
+      posts.sort((a, b) => b.data.date.localeCompare(a.data.date));
+      return [
+        { params: { path: `${prefix}blog` }, props: { kind: 'blog', posts } },
+        ...posts.map((post) => ({ params: { path: `${prefix}blog/${post.id}` }, props: { kind: 'post', post, posts } })),
+      ];
+    }),
+  );
+  const homes = (['uk', 'ru', 'en'] as Lang[]).map((lang) => ({ params: { path: lang === 'uk' ? undefined : lang }, props: { kind: 'home' } }));
+  return [...homes, ...inner, ...blog.flat()];
+}
+const { kind, file, posts, post } = Astro.props as { kind: string; file: string; posts: CollectionEntry<'blog'>[]; post: CollectionEntry<'blog'> };
+---
+{kind === 'home' && <HomePage />}
+{kind === 'inner' && <InnerPage file={file} />}
+{kind === 'blog' && <BlogIndex posts={posts} />}
+{kind === 'post' && <BlogPost post={post} posts={posts} />}

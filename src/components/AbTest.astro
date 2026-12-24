@@ -1,0 +1,51 @@
+---
+/**
+ * A/B-тест дизайну всього сайту: "/price/" стара версія (контроль), "/new/price/" нова.
+ * Варіант закріплюється за відвідувачем. Перегляд без статистики: ?ab=old або ?ab=new, діє до закриття вкладки.
+ * Завершення тесту: див. NEW_PREFIX у src/lib/site.ts.
+ */
+import { NEW_PREFIX } from '../lib/site';
+interface Props { variant: 'old' | 'new'; /** Адреса нової версії, якщо вона не збігається зі старою (404) */ pair?: string }
+const { variant, pair = '' } = Astro.props;
+---
+<script is:inline define:vars={{ variant, pair, prefix: NEW_PREFIX }}>
+  (function () {
+    const known = (v) => v === 'old' || v === 'new';
+    const go = () => {
+      const path = location.pathname;
+      location.replace((variant === 'old' ? pair || prefix + path : path.slice(prefix.length)) + location.search + location.hash);
+    };
+    let forced = new URLSearchParams(location.search).get('ab');
+    let chosen;
+    let referrer = document.referrer;
+    let firstView;
+    try {
+      if (known(forced)) sessionStorage.setItem('ab_preview', forced);
+      forced = sessionStorage.getItem('ab_preview');
+      chosen = forced || localStorage.getItem('ab_design_2026');
+      if (!known(chosen)) {
+        chosen = Math.random() < 0.5 ? 'old' : 'new';
+        localStorage.setItem('ab_design_2026', chosen);
+      }
+      if (chosen !== variant) {
+        // Джерело візиту не має загубитися під час переходу між версіями
+        sessionStorage.setItem('ab_referrer', referrer);
+        go();
+        return;
+      }
+      const saved = sessionStorage.getItem('ab_referrer');
+      if (saved !== null) {
+        referrer = saved;
+        sessionStorage.removeItem('ab_referrer');
+      }
+      firstView = !sessionStorage.getItem('ab_seen');
+      sessionStorage.setItem('ab_seen', '1');
+    } catch {
+      // Без сховища вибір не закріпити: показуємо відкриту версію й не рахуємо візит у тесті
+      return;
+    }
+    if (forced) window['ga-disable-G-QMT9NJ5M5H'] = true;
+    window.abTest = { variant, counted: !forced, firstView };
+    window.gaExtra = { page_referrer: referrer, design_variant: variant, user_properties: { design_variant: variant } };
+  })();
+</script>
